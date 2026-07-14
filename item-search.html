@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Item Cross-Reference Search</title>
+<style>
+  :root {
+    --blueprint: #0d2438;
+    --blueprint-line: #1e4a6b;
+    --blueprint-line-soft: #163a56;
+    --paper: #f4f1e9;
+    --ink: #0d2438;
+    --amber: #e8994a;
+    --amber-dim: #b3743a;
+    --ok: #4a9c6d;
+    --miss: #b5533f;
+    --mono: "IBM Plex Mono", "SF Mono", "Courier New", monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      linear-gradient(var(--blueprint-line-soft) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, var(--blueprint-line-soft) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--blueprint);
+    color: var(--paper);
+    font-family: var(--sans);
+    padding: 40px 20px 80px;
+  }
+
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: clamp(24px, 4vw, 34px);
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+
+  .sub {
+    color: #a9c2d3;
+    font-size: 14.5px;
+    margin: 0 0 32px;
+    max-width: 60ch;
+    line-height: 1.5;
+  }
+
+  .panel {
+    border: 1px solid var(--blueprint-line);
+    background: rgba(244, 241, 233, 0.03);
+    border-radius: 2px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7d9db4;
+    margin: 0 0 14px;
+  }
+
+  .searchbar { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  input[type="text"] {
+    flex: 1 1 260px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--blueprint-line);
+    border-radius: 2px;
+    padding: 13px 14px;
+    font-family: var(--mono);
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus { box-shadow: 0 0 0 2px var(--amber); }
+  input[type="text"]::placeholder { color: #7a7568; }
+
+  button {
+    background: var(--amber);
+    color: var(--blueprint);
+    border: none;
+    border-radius: 2px;
+    padding: 13px 22px;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button:hover { background: #f0aa63; }
+  button:disabled { background: var(--amber-dim); cursor: progress; }
+
+  .settings {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #93aec1;
+  }
+  .settings label { display: flex; align-items: center; gap: 6px; }
+  .settings input[type="url"],
+  .settings input[type="number"] {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--blueprint-line);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    padding: 3px 2px;
+    outline: none;
+    width: 340px;
+  }
+  .settings input[type="number"] { width: 60px; }
+  .settings input:focus { border-bottom-color: var(--amber); }
+
+  #status {
+    font-family: var(--mono);
+    font-size: 13px;
+    margin: 14px 0 0;
+    min-height: 1.4em;
+  }
+  #status.err { color: #ff9d8a; }
+  #status.ok { color: #9fd6b3; }
+
+  .query-desc {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #cfe0ec;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7d9db4;
+    border-bottom: 1px solid var(--blueprint-line);
+    padding: 8px 10px;
+  }
+  td {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--blueprint-line-soft);
+    font-size: 13.5px;
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  .company-tag {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+  .item-code { font-family: var(--mono); color: var(--amber); }
+  .item-code.not-found { color: #6d8598; font-style: italic; }
+  .desc { color: #cfe0ec; line-height: 1.5; max-width: 360px; }
+
+  .score-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+  .score-badge.hit { background: rgba(74, 156, 109, 0.18); color: var(--ok); }
+  .score-badge.miss { background: rgba(181, 83, 63, 0.18); color: var(--miss); }
+
+  .breakdown { font-family: var(--mono); font-size: 11px; color: #7d9db4; margin-top: 3px; }
+
+  .empty-state {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: #7d9db4;
+    text-align: center;
+    padding: 30px 10px;
+  }
+
+  footer {
+    max-width: 900px;
+    margin: 40px auto 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #5c7891;
+    line-height: 1.6;
+  }
+  footer a { color: #7d9db4; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="eyebrow">FFL · PFL · FFT</p>
+    <h1>Item Cross-Reference Search</h1>
+    <p class="sub">
+      Enter an Item Code to find the matching item across all three catalogues,
+      ranked by semantic + attribute score.
+    </p>
+
+    <div class="panel">
+      <p class="panel-label">Query</p>
+      <form class="searchbar" id="searchForm">
+        <input type="text" id="itemCode" placeholder="e.g. 99-16-1162046-46" autocomplete="off" autofocus>
+        <button type="submit" id="searchBtn">Search</button>
+      </form>
+
+      <div class="settings">
+        <label>API base URL
+          <input type="url" id="baseUrl" value="https://aroojzahra908-face-swapp.hf.space">
+        </label>
+        <label>Threshold
+          <input type="number" id="threshold" value="0.80" step="0.05" min="0" max="1">
+        </label>
+      </div>
+
+      <p id="status"></p>
+    </div>
+
+    <div class="panel" id="resultsPanel" style="display:none;">
+      <p class="panel-label">Matched description</p>
+      <p class="query-desc" id="queryDesc"></p>
+    </div>
+
+    <div class="panel" id="tablePanel" style="display:none;">
+      <p class="panel-label">Cross-company matches</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Item Code</th>
+            <th>Description</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Calls <code>GET {base URL}/find/{item_code}?threshold=…</code> on the Item Cross-Reference Search API.
+    If requests fail with a network/CORS error, the API server needs
+    <code>CORSMiddleware</code> enabled to accept requests from this page's origin.
+  </footer>
+
+<script>
+  const form = document.getElementById('searchForm');
+  const itemCodeInput = document.getElementById('itemCode');
+  const baseUrlInput = document.getElementById('baseUrl');
+  const thresholdInput = document.getElementById('threshold');
+  const statusEl = document.getElementById('status');
+  const resultsPanel = document.getElementById('resultsPanel');
+  const tablePanel = document.getElementById('tablePanel');
+  const queryDescEl = document.getElementById('queryDesc');
+  const resultsBody = document.getElementById('resultsBody');
+  const searchBtn = document.getElementById('searchBtn');
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = kind || '';
+  }
+
+  function renderResults(data) {
+    queryDescEl.textContent = data.query_description || '(no description)';
+    resultsPanel.style.display = 'block';
+
+    resultsBody.innerHTML = '';
+    const matches = data.matches || [];
+
+    if (matches.length === 0) {
+      tablePanel.style.display = 'block';
+      resultsBody.innerHTML = '<tr><td colspan="4" class="empty-state">No matches returned.</td></tr>';
+      return;
+    }
+
+    matches.forEach(m => {
+      const notFound = m.item_code === 'Not Found';
+      const tr = document.createElement('tr');
+
+      tr.innerHTML = `
+        <td class="company-tag">${escapeHtml(m.company)}</td>
+        <td><span class="item-code ${notFound ? 'not-found' : ''}">${escapeHtml(m.item_code)}</span></td>
+        <td class="desc">${escapeHtml(m.description)}</td>
+        <td>
+          <span class="score-badge ${notFound ? 'miss' : 'hit'}">${Number(m.final_score).toFixed(3)}</span>
+          <div class="breakdown">sem ${Number(m.semantic_score).toFixed(3)} · attr ${Number(m.attribute_score).toFixed(3)}</div>
+        </td>
+      `;
+      resultsBody.appendChild(tr);
+    });
+
+    tablePanel.style.display = 'block';
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  async function runSearch(itemCode) {
+    const base = baseUrlInput.value.trim().replace(/\/+$/, '');
+    const threshold = thresholdInput.value || '0.80';
+
+    if (!base) {
+      setStatus('Set the API base URL first.', 'err');
+      return;
+    }
+
+    resultsPanel.style.display = 'none';
+    tablePanel.style.display = 'none';
+    searchBtn.disabled = true;
+    setStatus('Searching…');
+
+    const url = `${base}/find/${encodeURIComponent(itemCode)}?threshold=${encodeURIComponent(threshold)}`;
+
+    try {
+      const res = await fetch(url);
+
+      if (res.status === 404) {
+        setStatus(`No item found for code "${itemCode}".`, 'err');
+        return;
+      }
+      if (res.status === 503) {
+        setStatus('Model still loading on the server — wait a few seconds and try again.', 'err');
+        return;
+      }
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        setStatus(`Request failed (${res.status}). ${text}`.trim(), 'err');
+        return;
+      }
+
+      const data = await res.json();
+      renderResults(data);
+      setStatus(`Found matches for ${data.query_item_code}.`, 'ok');
+    } catch (err) {
+      setStatus(
+        'Network/CORS error — the API server may need CORSMiddleware enabled to allow requests from this page.',
+        'err'
+      );
+    } finally {
+      searchBtn.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = itemCodeInput.value.trim();
+    if (!code) {
+      setStatus('Enter an item code first.', 'err');
+      return;
+    }
+    runSearch(code);
+  });
+</script>
+</body>
+</html>
